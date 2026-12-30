@@ -74,19 +74,6 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Bg = Color(0xFF0B1220)
-private val Panel = Color(0xFF101A2A)
-private val CardBg = Color(0xFF151F2E)
-private val Line = Color(0xFF223146)
-private val TextMain = Color(0xFFF2F6FB)
-private val TextDim = Color(0xFF93A6BC)
-private val Blue = Color(0xFF2E8CFF)
-private val Cyan = Color(0xFF22D3EE)
-private val Orange = Color(0xFFF5A524)
-private val Purple = Color(0xFFA78BFA)
-private val Green = Color(0xFF34D399)
-private val Red = Color(0xFFF87171)
-
 data class NexusStatus(
     val cpu: Double? = null,
     val ram: Double? = null,
