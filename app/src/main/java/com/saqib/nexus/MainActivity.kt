@@ -1825,7 +1825,13 @@ class WsClient(private val server: String, private val token: String) {
             if (header.length > 8192) throw IllegalStateException("WebSocket header galat hai")
         }
         if (!header.contains("101")) {
-            throw IllegalStateException("WebSocket connect nahi hua")
+            // Check for specific error codes
+            when {
+                header.contains("401") -> throw IllegalStateException("Token ghalat hai — Settings mein token check karein")
+                header.contains("400") -> throw IllegalStateException("WS handshake fail — server version check karein")
+                header.contains("426") -> throw IllegalStateException("WS upgrade fail — app version check karein")
+                else -> throw IllegalStateException("WebSocket connect nahi hua")
+            }
         }
     }
 
