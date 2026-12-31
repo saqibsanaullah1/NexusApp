@@ -22,6 +22,12 @@ NexusApp is a native Android dashboard that connects to NEXUS-AI backend over lo
 - Last 24-hour history with grouping
 - Filter chips: All / Critical / Warning / Info
 - Clear button (local UI only)
+- **Battery alerts** (phone-side, when laptop battery is discharging):
+  - **25%** → Warning (once per discharge)
+  - **15%** → Critical (once per discharge, loud notification)
+  - **10%** → Critical (repeats every 60 seconds until charger plugged in)
+  - **Offline at ≤ 35%** → Critical ("Laptop went offline at X% battery (discharging)")
+  - Cooldowns reset when charger is plugged in
 
 ### Chat
 - Remote commands: status, cpu, ram, disk, battery, wifi, internet, top, logs, help
