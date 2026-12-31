@@ -138,7 +138,6 @@ fun NexusApp(startOnAlerts: Boolean = false) {
     var pendingText by remember { mutableStateOf<String?>(null) }
     var pendingWait by remember { mutableStateOf(-1) }
     var prevStatus by remember { mutableStateOf<NexusStatus?>(null) }
-    val lastAlertAt = remember { mutableStateMapOf<String, Long>() }
     var input by remember { mutableStateOf("") }
     val chatCommands = listOf(
         "status", "cpu", "ram", "battery", "disk",
@@ -177,9 +176,12 @@ fun NexusApp(startOnAlerts: Boolean = false) {
         cooldownMs: Long, component: String = "System"
     ) {
         val now = System.currentTimeMillis()
-        val last = lastAlertAt[key] ?: 0L
-        if (now - last < cooldownMs) return
-        lastAlertAt[key] = now
+        val prefKey = "last_alert_$key"
+        val last = prefs.getLong(prefKey, 0L)
+        if (cooldownMs == Long.MAX_VALUE) {
+            if (last > 0L) return
+        } else if (now - last < cooldownMs) return
+        prefs.edit().putLong(prefKey, now).apply()
         alerts.add(0, AlertItem(now, title, detail, level, component))
         while (alerts.size > 200) alerts.removeAt(alerts.lastIndex)
         unread += 1
@@ -189,12 +191,30 @@ fun NexusApp(startOnAlerts: Boolean = false) {
     fun checkAlerts(newStatus: NexusStatus) {
         // Background alerts on hon to sirf service alert banati hai.
         if (prefs.getBoolean("background_alerts", false)) return
-        val prev = prevStatus
+        val plugged = newStatus.batteryCharging == true || newStatus.batteryPlugged == true
+        if (plugged) {
+            if (prefs.contains("last_alert_bat25") ||
+                prefs.contains("last_alert_bat15") ||
+                prefs.contains("last_alert_bat10") ||
+                prefs.contains("last_alert_batoffline")
+            ) {
+                prefs.edit()
+                    .remove("last_alert_bat25")
+                    .remove("last_alert_bat15")
+                    .remove("last_alert_bat10")
+                    .remove("last_alert_batoffline")
+                    .apply()
+            }
+            prevStatus = newStatus
+            return
+        }
         val bat = newStatus.battery
-        if (bat != null && newStatus.batteryCharging != true && newStatus.batteryPlugged != true && bat <= 10) {
-            addAlert("bat10", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", 30 * 60_000L, "Battery")
-        } else if (bat != null && newStatus.batteryCharging != true && newStatus.batteryPlugged != true && bat <= 20) {
-            addAlert("bat20", "Battery low", "Battery ${bat.toInt()}% reh gayi hai", "Warning", 30 * 60_000L, "Battery")
+        if (bat != null && bat <= 10) {
+            addAlert("bat10", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", 60_000L, "Battery")
+        } else if (bat != null && bat <= 15) {
+            addAlert("bat15", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", Long.MAX_VALUE, "Battery")
+        } else if (bat != null && bat <= 25) {
+            addAlert("bat25", "Battery low", "Battery ${bat.toInt()}% reh gayi hai", "Warning", Long.MAX_VALUE, "Battery")
         }
         prevStatus = newStatus
     }
@@ -366,7 +386,15 @@ fun NexusApp(startOnAlerts: Boolean = false) {
                         now - disconnectedSince >= 30_000L
                     ) {
                         offlineAlerted = true
-                        addAlert("offline", "Laptop offline", "Connection toot gaya, reconnect ho raha hai", "Warning", 5 * 60_000L, "Connection")
+                        val last = prevStatus
+                        val lastBat = last?.battery
+                        if (lastBat != null && last.batteryCharging != true &&
+                            last.batteryPlugged != true && lastBat <= 35
+                        ) {
+                            addAlert("batoffline", "Laptop offline", "Laptop went offline at ${lastBat.toInt()}% battery (discharging), reconnect ho raha hai", "Critical", 60_000L, "Connection")
+                        } else {
+                            addAlert("offline", "Laptop offline", "Connection toot gaya, reconnect ho raha hai", "Warning", 5 * 60_000L, "Connection")
+                        }
                     }
                 }
             }

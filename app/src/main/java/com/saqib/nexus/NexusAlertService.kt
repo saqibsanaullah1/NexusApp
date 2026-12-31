@@ -183,11 +183,23 @@ class NexusAlertService : Service() {
                 // jhoota offline alert na banaye.
                 if (!offlineAlerted && now - disconnectedSince >= 30_000L) {
                     offlineAlerted = true
-                    raiseAlert(
-                        "offline", "Laptop offline",
-                        "Connection toot gaya, reconnect ho raha hai",
-                        "Warning", "Connection", 60_000L
-                    )
+                    val last = prevStatus
+                    val lastBat = last?.battery
+                    if (lastBat != null && last.batteryCharging != true &&
+                        last.batteryPlugged != true && lastBat <= 35
+                    ) {
+                        raiseAlert(
+                            "batoffline", "Laptop offline",
+                            "Laptop went offline at ${lastBat.toInt()}% battery (discharging), reconnect ho raha hai",
+                            "Critical", "Connection", 60_000L
+                        )
+                    } else {
+                        raiseAlert(
+                            "offline", "Laptop offline",
+                            "Connection toot gaya, reconnect ho raha hai",
+                            "Warning", "Connection", 60_000L
+                        )
+                    }
                 }
             }
             updateMonitoring("Reconnecting \u2022 $host")
@@ -224,12 +236,30 @@ class NexusAlertService : Service() {
     }
 
     private fun checkAlerts(status: NexusStatus) {
-        val prev = prevStatus
+        val plugged = status.batteryCharging == true || status.batteryPlugged == true
+        if (plugged) {
+            if (prefs.contains("last_alert_bat25") ||
+                prefs.contains("last_alert_bat15") ||
+                prefs.contains("last_alert_bat10") ||
+                prefs.contains("last_alert_batoffline")
+            ) {
+                prefs.edit()
+                    .remove("last_alert_bat25")
+                    .remove("last_alert_bat15")
+                    .remove("last_alert_bat10")
+                    .remove("last_alert_batoffline")
+                    .apply()
+            }
+            prevStatus = status
+            return
+        }
         val bat = status.battery
-        if (bat != null && status.batteryCharging != true && status.batteryPlugged != true && bat <= 10) {
-            raiseAlert("bat10", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", "Battery", 30 * 60_000L)
-        } else if (bat != null && status.batteryCharging != true && status.batteryPlugged != true && bat <= 20) {
-            raiseAlert("bat20", "Battery low", "Battery ${bat.toInt()}% reh gayi hai", "Warning", "Battery", 30 * 60_000L)
+        if (bat != null && bat <= 10) {
+            raiseAlert("bat10", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", "Battery", 60_000L)
+        } else if (bat != null && bat <= 15) {
+            raiseAlert("bat15", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", "Battery", Long.MAX_VALUE)
+        } else if (bat != null && bat <= 25) {
+            raiseAlert("bat25", "Battery low", "Battery ${bat.toInt()}% reh gayi hai", "Warning", "Battery", Long.MAX_VALUE)
         }
         prevStatus = status
     }
@@ -281,7 +311,10 @@ class NexusAlertService : Service() {
     ) {
         val now = System.currentTimeMillis()
         val prefKey = "last_alert_$key"
-        if (now - prefs.getLong(prefKey, 0L) < cooldownMs) return
+        val last = prefs.getLong(prefKey, 0L)
+        if (cooldownMs == Long.MAX_VALUE) {
+            if (last > 0L) return
+        } else if (now - last < cooldownMs) return
         prefs.edit().putLong(prefKey, now).apply()
         saveAndNotify(AlertItem(now, title, detail, level, component))
     }
