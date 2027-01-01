@@ -1,6 +1,6 @@
 # NexusApp — Native Android UI for NEXUS-AI
 
-**Version:** 8.5.3 (Kotlin + Jetpack Compose)
+**Version:** 8.5.4 (Kotlin + Jetpack Compose)
 **Backend:** [NEXUS-AI](https://github.com/saqibsanaullah1/NEXUS-AI) v5.3.5
 
 ---
@@ -85,12 +85,26 @@ NexusApp is a native Android dashboard that connects to NEXUS-AI backend over lo
 | P1 | Notification tap -> Alerts screen |
 | P1 | Frame size limit (1 MB) |
 
+## Battery Alerts & Critical Channel (v8.5.3 / v8.5.4)
+
+| # | Feature |
+|---|---------|
+| Battery 25% | Warning (once per discharge, hysteresis >28 resets) |
+| Battery 15% | Critical (once per discharge, CRITICAL_CHANNEL alarm sound) |
+| Battery 10% | Critical (60s repeat, CRITICAL_CHANNEL alarm sound) |
+| Offline at ≤35% | Critical (batoffline, 60s cooldown, hysteresis >35) |
+| Charger plug-in | Resets all battery cooldown keys |
+| Background off | Warning line: "Off hai: phone par koi alert nahi ayega, battery wala bhi nahi." |
+| CRITICAL_CHANNEL | `nexus_critical_v1` — IMPORTANCE_HIGH, alarm sound, vibration |
+
 ---
 
 ## Version History
 
 | Version | Date | Changes |
 |---------|------|---------|
+| v8.5.4 | 2027-01-01 | Battery alerts (25/15/10), CRITICAL_CHANNEL, hysteresis, background-off warning, MIT license |
+| v8.5.3 | 2027-01-01 | Battery alerts, refactor phases (11), version bump |
 | v8.5.2 | 2026-12-30 | Audit fixes, clock skew, notification tap |
 | v8.5.1 | 2026-12-28 | Group badge squeeze fix |
 | v8.5.0 | 2026-12-27 | Alert History grouping |
