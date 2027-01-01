@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -43,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -209,6 +207,20 @@ fun NexusApp(startOnAlerts: Boolean = false) {
             return
         }
         val bat = newStatus.battery
+        if (bat != null) {
+            val clear25 = bat > 28 && prefs.contains("last_alert_bat25")
+            val clear15 = bat > 18 && prefs.contains("last_alert_bat15")
+            val clear10 = bat > 13 && prefs.contains("last_alert_bat10")
+            val clearOffline = bat > 35 && prefs.contains("last_alert_batoffline")
+            if (clear25 || clear15 || clear10 || clearOffline) {
+                prefs.edit().apply {
+                    if (clear25) remove("last_alert_bat25")
+                    if (clear15) remove("last_alert_bat15")
+                    if (clear10) remove("last_alert_bat10")
+                    if (clearOffline) remove("last_alert_batoffline")
+                }.apply()
+            }
+        }
         if (bat != null && bat <= 10) {
             addAlert("bat10", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", 60_000L, "Battery")
         } else if (bat != null && bat <= 15) {
@@ -669,8 +681,14 @@ fun NexusApp(startOnAlerts: Boolean = false) {
                         }
                     )
                 }
+                if (!backgroundAlerts) {
+                    Text(
+                        "Off hai: phone par koi alert nahi ayega, battery wala bhi nahi.",
+                        color = Orange, fontSize = 12.sp
+                    )
+                }
                 Text(
-                    "UI v8.5.2 \u2022 Laptop monitor v5.3.1 events",
+                    "UI v${BuildConfig.VERSION_NAME} \u2022 Laptop monitor v5.3.1 events",
                     color = TextDim, fontSize = 12.sp
                 )
                 OutlinedButton(

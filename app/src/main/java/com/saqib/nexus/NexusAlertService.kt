@@ -9,6 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.os.Build
@@ -33,6 +36,9 @@ class NexusAlertService : Service() {
         const val ACTION_STOP = "com.saqib.nexus.action.STOP_MONITORING"
         private const val MONITOR_CHANNEL = "nexus_monitoring"
         private const val ALERT_CHANNEL = "nexus_alerts"
+        private const val CRITICAL_CHANNEL = "nexus_critical_v1"
+        private val CRITICAL_LOCAL_KEYS = setOf("bat15", "bat10", "batoffline")
+        private val CRITICAL_VIBRATION = longArrayOf(0L, 500L, 250L, 500L)
         private const val MONITOR_ID = 1001
 
         fun start(context: Context) {
@@ -254,6 +260,20 @@ class NexusAlertService : Service() {
             return
         }
         val bat = status.battery
+        if (bat != null) {
+            val clear25 = bat > 28 && prefs.contains("last_alert_bat25")
+            val clear15 = bat > 18 && prefs.contains("last_alert_bat15")
+            val clear10 = bat > 13 && prefs.contains("last_alert_bat10")
+            val clearOffline = bat > 35 && prefs.contains("last_alert_batoffline")
+            if (clear25 || clear15 || clear10 || clearOffline) {
+                prefs.edit().apply {
+                    if (clear25) remove("last_alert_bat25")
+                    if (clear15) remove("last_alert_bat15")
+                    if (clear10) remove("last_alert_bat10")
+                    if (clearOffline) remove("last_alert_batoffline")
+                }.apply()
+            }
+        }
         if (bat != null && bat <= 10) {
             raiseAlert("bat10", "Battery critical", "Battery ${bat.toInt()}% reh gayi hai", "Critical", "Battery", 60_000L)
         } else if (bat != null && bat <= 15) {
@@ -316,11 +336,18 @@ class NexusAlertService : Service() {
             if (last > 0L) return
         } else if (now - last < cooldownMs) return
         prefs.edit().putLong(prefKey, now).apply()
-        saveAndNotify(AlertItem(now, title, detail, level, component))
+        saveAndNotify(
+            AlertItem(now, title, detail, level, component),
+            criticalSound = key in CRITICAL_LOCAL_KEYS
+        )
     }
 
     @Synchronized
-    private fun saveAndNotify(item: AlertItem, notify: Boolean = true) {
+    private fun saveAndNotify(
+        item: AlertItem,
+        notify: Boolean = true,
+        criticalSound: Boolean = false
+    ) {
         val alerts = loadAlerts(prefs).toMutableList()
         if (item.id.isNotBlank() && alerts.any { it.id == item.id }) return
         alerts.add(0, item)
@@ -343,9 +370,14 @@ class NexusAlertService : Service() {
             )
             .apply()
         if (!notify) return
+        createChannels()
         val id = 2000 + ((item.title + item.component).hashCode() and 0x3fffffff) % 100000
-        notificationManager().notify(id, alertNotification(item))
+        notificationManager().notify(id, alertNotification(item, criticalSound))
     }
+
+    private fun alarmSoundUri(): Uri =
+        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
     private fun createChannels() {
         if (Build.VERSION.SDK_INT < 26) return
@@ -361,6 +393,21 @@ class NexusAlertService : Service() {
                 ALERT_CHANNEL, "NEXUS Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply { description = "Battery, CPU, network aur laptop alerts" }
+        )
+        val alarmAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CRITICAL_CHANNEL, "NEXUS Critical Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Critical battery (15%, 10%) aur low-battery offline alerts"
+                setSound(alarmSoundUri(), alarmAttrs)
+                enableVibration(true)
+                vibrationPattern = CRITICAL_VIBRATION
+            }
         )
     }
 
@@ -394,8 +441,9 @@ class NexusAlertService : Service() {
             .build()
     }
 
-    private fun alertNotification(item: AlertItem): Notification {
-        return NotificationCompat.Builder(this, ALERT_CHANNEL)
+    private fun alertNotification(item: AlertItem, criticalSound: Boolean = false): Notification {
+        val channel = if (criticalSound) CRITICAL_CHANNEL else ALERT_CHANNEL
+        val builder = NotificationCompat.Builder(this, channel)
             .setSmallIcon(R.drawable.ic_stat_nexus)
             .setContentTitle(item.title)
             .setContentText(item.detail)
@@ -407,11 +455,17 @@ class NexusAlertService : Service() {
                 if (item.level == "Critical") NotificationCompat.PRIORITY_MAX
                 else NotificationCompat.PRIORITY_HIGH
             )
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .build()
+        if (criticalSound) {
+            builder
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVibrate(CRITICAL_VIBRATION)
+                .setSound(alarmSoundUri())
+        }
+        return builder.build()
     }
 
     private fun updateMonitoring(text: String) {
+        createChannels()
         notificationManager().notify(MONITOR_ID, monitoringNotification(text))
     }
 
