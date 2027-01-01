@@ -69,8 +69,18 @@ NexusApp is a native Android dashboard that connects to NEXUS-AI backend over lo
 
 ## Architecture
 
-- MainActivity.kt: UI + WebSocket client + alerts
-- NexusAlertService.kt: Foreground service + notifications
+- MainActivity.kt: Activity, screen routing, alert state
+- NexusAlertService.kt: Foreground service, WebSocket, notifications, battery alerts
+- WsClient.kt: WebSocket client + reconnect
+- AlertScreen.kt: Alerts screen
+- HomeCards.kt: Home screen cards
+- BottomNav.kt: Bottom navigation
+- Icons.kt: Icon set
+- Theme.kt: Compose theme + colors
+- Models.kt: Data models
+- JsonHelpers.kt: JSON parsing helpers
+- PrefsHelpers.kt: SharedPreferences helpers
+- TimeHelpers.kt: Time formatting helpers
 
 ---
 
