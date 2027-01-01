@@ -688,7 +688,7 @@ fun NexusApp(startOnAlerts: Boolean = false) {
                     )
                 }
                 Text(
-                    "UI v${BuildConfig.VERSION_NAME} \u2022 Laptop monitor v5.3.1 events",
+                    "UI v${BuildConfig.VERSION_NAME} \u2022 Laptop monitor ${status.version?.let { "v$it" } ?: "version unknown"} events",
                     color = TextDim, fontSize = 12.sp
                 )
                 OutlinedButton(

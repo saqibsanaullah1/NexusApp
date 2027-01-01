@@ -70,6 +70,7 @@ fun parseStatus(root: JSONObject): NexusStatus {
             sys.optString("battery_status")
         }.takeIf { it.isNotBlank() },
         wifi = net.boolOrNull("wifi_connected") ?: net.boolOrNull("wifi_enabled"),
-        internet = internet
+        internet = internet,
+        version = root.optString("version").takeIf { it.isNotBlank() }
     )
 }

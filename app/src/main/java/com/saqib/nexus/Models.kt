@@ -11,7 +11,8 @@ data class NexusStatus(
     val batteryPlugged: Boolean? = null,
     val batteryStatus: String? = null,
     val wifi: Boolean? = null,
-    val internet: Boolean? = null
+    val internet: Boolean? = null,
+    val version: String? = null
 )
 
 data class Msg(val text: String, val mine: Boolean)
