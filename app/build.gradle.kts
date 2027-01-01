@@ -11,8 +11,8 @@ android {
         applicationId = "com.saqib.nexus"
         minSdk = 24
         targetSdk = 36
-        versionCode = 19
-        versionName = "8.5.4"
+        versionCode = 20
+        versionName = "8.5.5"
     }
 
     buildTypes {

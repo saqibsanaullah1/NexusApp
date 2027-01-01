@@ -1,6 +1,6 @@
 # NexusApp — Native Android UI for NEXUS-AI
 
-**Version:** 8.5.4 (Kotlin + Jetpack Compose)
+**Version:** 8.5.5 (Kotlin + Jetpack Compose)
 **Backend:** [NEXUS-AI](https://github.com/saqibsanaullah1/NEXUS-AI) v5.3.6
 
 ---
@@ -113,6 +113,7 @@ NexusApp is a native Android dashboard that connects to NEXUS-AI backend over lo
 
 | Version | Date | Changes |
 |---------|------|---------|
+| v8.5.5 | 2027-01-01 | Backend version displayed dynamically from /api/status (no hardcoded v5.3.1) |
 | v8.5.4 | 2027-01-01 | Battery alerts (25/15/10), CRITICAL_CHANNEL, hysteresis, background-off warning, MIT license |
 | v8.5.3 | 2026-12-31 | Battery alerts, refactor phases (11), version bump |
 | v8.5.2 | 2026-12-30 | Audit fixes, clock skew, notification tap |
