@@ -203,7 +203,7 @@ class NexusAlertService : Service() {
                         raiseAlert(
                             "offline", "Laptop offline",
                             "Connection toot gaya, reconnect ho raha hai",
-                            "Warning", "Connection", 60_000L
+                            "Warning", "Connection", 5 * 60_000L
                         )
                     }
                 }
