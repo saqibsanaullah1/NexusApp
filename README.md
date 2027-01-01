@@ -1,7 +1,7 @@
 # NexusApp — Native Android UI for NEXUS-AI
 
 **Version:** 8.5.5 (Kotlin + Jetpack Compose)
-**Backend:** [NEXUS-AI](https://github.com/saqibsanaullah1/NEXUS-AI) v5.3.6
+**Backend:** [NEXUS-AI](https://github.com/saqibsanaullah1/NEXUS-AI) v5.3.7
 
 ---
 
